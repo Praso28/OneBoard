@@ -1,0 +1,103 @@
+const API_URL = 'http://localhost:8000';
+
+export const createProject = async (name, description) => {
+    const res = await fetch(`${API_URL}/projects/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, description })
+    });
+    if (!res.ok) throw new Error("Failed to create project");
+    return res.json();
+};
+
+export const submitDiscovery = async (projectId, message) => {
+    const res = await fetch(`${API_URL}/projects/${projectId}/discovery`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message })
+    });
+    if (!res.ok) throw new Error("Failed to submit discovery message");
+    return res.json();
+};
+
+export const createConstitution = async (constitutionData) => {
+    const res = await fetch(`${API_URL}/constitutions/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(constitutionData)
+    });
+    if (!res.ok) {
+        const errBody = await res.text();
+        console.error("Backend Error:", errBody);
+        throw new Error("Failed to create constitution: " + errBody);
+    }
+    return res.json();
+};
+
+export const approveConstitution = async (constitutionId) => {
+    const res = await fetch(`${API_URL}/constitutions/${constitutionId}/approve`, {
+        method: 'POST'
+    });
+    if (!res.ok) throw new Error("Failed to approve constitution");
+    return res.json();
+};
+
+export const generatePlan = async (projectId) => {
+    const res = await fetch(`${API_URL}/projects/${projectId}/plan`, {
+        method: 'POST'
+    });
+    if (!res.ok) throw new Error("Failed to generate project plan");
+    return res.json();
+};
+
+export const getMilestones = async (projectId) => {
+    const res = await fetch(`${API_URL}/projects/${projectId}/milestones`);
+    if (!res.ok) throw new Error("Failed to fetch milestones");
+    return res.json();
+};
+
+export const getTasks = async (milestoneId) => {
+    const res = await fetch(`${API_URL}/milestones/${milestoneId}/tasks`);
+    if (!res.ok) throw new Error("Failed to fetch tasks");
+    return res.json();
+};
+
+export const getDashboardData = async (projectId) => {
+    const res = await fetch(`${API_URL}/projects/${projectId}/dashboard`);
+    if (!res.ok) throw new Error("Failed to fetch dashboard data");
+    return res.json();
+};
+
+export const createTask = async (taskData) => {
+    const res = await fetch(`${API_URL}/tasks/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(taskData)
+    });
+    if (!res.ok) throw new Error("Failed to create task");
+    return res.json();
+};
+
+export const getArtifact = async (artifactId) => {
+    const res = await fetch(`${API_URL}/artifacts/${artifactId}`);
+    if (!res.ok) throw new Error("Failed to fetch artifact");
+    return res.json();
+};
+
+export const reviewArtifact = async (artifactId, status, comments) => {
+    const res = await fetch(`${API_URL}/artifacts/${artifactId}/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, comments })
+    });
+    if (!res.ok) throw new Error("Failed to submit artifact review");
+    return res.json();
+};
+
+export const approveMilestone = async (milestoneId) => {
+    const res = await fetch(`${API_URL}/milestones/${milestoneId}/approve`, {
+        method: 'POST'
+    });
+    if (!res.ok) throw new Error("Failed to approve milestone");
+    return res.json();
+};

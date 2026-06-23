@@ -1,0 +1,22 @@
+# Python
+backend/venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.env
+
+# Database
+*.db
+*.sqlite3
+
+# Node / Frontend
+frontend/node_modules/
+node_modules/
+dist/
+.DS_Store
+
+# IDEs
+.vscode/
+.idea/
+.gemini/
