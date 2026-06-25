@@ -1,0 +1,108 @@
+/* ===============================================
+ * 1. CSS Reset and Base Styles
+ * =============================================== */
+
+/* Universal Reset */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: inherit;
+}
+
+/* Base Typography and Global Elements */
+body {
+    /* Background setup */
+    background-color: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    /* Font setup (Assuming a default readable font stack) */
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    /* Smooth scrolling for better UX */
+    scroll-behavior: smooth;
+}
+
+/* Container element general styling */
+.container {
+    width: 90%; /* Adjusting for responsiveness */
+    max-width: 1200px; /* Setting a practical limit */
+    margin: 0 auto;
+    padding: 20px 0;
+}
+
+/* ===============================================
+ * 2. CSS Variables (Theming Setup)
+ * =============================================== */
+
+/* Define the main color palette variables */
+:root {
+    /* Base Colors */
+    --color-text-primary: #e0e0e0;   /* Light text for dark background */
+    --color-text-secondary: #aaaaaa; /* Subdued text/hints */
+    --color-bg-primary: #1a1a1a;    /* Deep Grey Background */
+    --color-bg-secondary: #2c2c2c;  /* Slightly lighter grey for cards/sections */
+    --color-border: #3a3a3a;        /* Dark grey border */
+
+    /* Accent Colors (Gold) */
+    --color-accent-gold: #FFC300;   /* Primary Gold Accent */
+    --color-accent-gold-dark: #c89500; /* Darker shade for hover/shadows */
+    --color-success: #4caf50;       /* Example Utility Color */
+    --color-warning: #ff9800;      /* Example Utility Color */
+}
+
+/* Optional: Utility classes using variables */
+.text-primary { color: var(--color-text-primary); }
+.bg-secondary { background-color: var(--color-bg-secondary); }
+
+/* ===============================================
+ * 3. Global Components Styling (Example/Placeholders)
+ * =============================================== */
+
+h1, h2, h3 {
+    color: var(--color-accent-gold); /* Gold titles */
+    margin-bottom: 0.5em;
+    margin-top: 1em;
+}
+
+/* Button base styling (assuming a primary interaction element) */
+.btn {
+    display: inline-block;
+    padding: 10px 20px;
+    border: none;
+    cursor: pointer;
+    text-align: center;
+    font-weight: bold;
+    transition: background-color 0.3s, color 0.3s, box-shadow 0.3s;
+    border-radius: 4px;
+    text-decoration: none; /* For anchor tags used as buttons */
+}
+
+/* Primary CTA Button (Gold accent) */
+.btn-primary {
+    background-color: var(--color-accent-gold);
+    color: var(--color-bg-primary); /* Use dark background for contrast on gold */
+}
+
+.btn-primary:hover {
+    background-color: var(--color-accent-gold-dark); /* Darker gold on hover */
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+/* ===============================================
+ * 4. Dark Theme Confirmation (Body already handles this)
+ * =============================================== */
+/* No explicit dark theme selector needed since :root variables define the dark palette */
+
+/* Optional Media Query for small screens */
+@media (max-width: 768px) {
+    .container { 
+        width: 95%; /* Use more width on small screens */
+        padding: 10px 0;
+    }
+    
+    .btn {
+        display: block;
+        width: 100%;
+        margin-bottom: 10px;
+    }
+}

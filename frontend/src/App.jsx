@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { LayoutDashboard, Target, FileText, CheckCircle2, Send, Loader2, Play, Plus, Clock, Activity, Flag } from 'lucide-react'
-import { createProject, submitDiscovery, createConstitution, approveConstitution, getDashboardData, createTask, generatePlan, getArtifact, reviewArtifact } from './services/api'
+import { LayoutDashboard, Target, FileText, CheckCircle2, Send, Loader2, Play, Plus, Clock, Activity, Flag, Download } from 'lucide-react'
+import { API_BASE_URL, createProject, submitDiscovery, createConstitution, approveConstitution, getDashboardData, createTask, generatePlan, getArtifact, reviewArtifact, approveMilestone } from './services/api'
 
 const ProjectIntake = ({ onProjectCreated, onRatifySuccess }) => {
   const [goal, setGoal] = useState('')
@@ -100,7 +100,6 @@ const ProjectIntake = ({ onProjectCreated, onRatifySuccess }) => {
         staffing_plan: []
       })
       await approveConstitution(constitution.id)
-      await generatePlan(project.id)
       
       if (onRatifySuccess) onRatifySuccess()
     } catch (e) {
@@ -281,6 +280,7 @@ const ArtifactModal = ({ artifact, onClose, onReview }) => {
 const DashboardView = ({ projectId }) => {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [planLoading, setPlanLoading] = useState(false)
   const [newTaskInput, setNewTaskInput] = useState('')
   const [viewArtifactId, setViewArtifactId] = useState(null)
   const [viewArtifactData, setViewArtifactData] = useState(null)
@@ -347,13 +347,59 @@ const DashboardView = ({ projectId }) => {
       await approveMilestone(milestoneId)
       fetchData()
     } catch (e) {
-      alert("Failed to approve milestone")
+      console.error(e)
+      alert("Failed to approve milestone: " + e.message)
     }
   }
 
   if (loading && !data) return <div className="p-10 flex items-center gap-2"><Loader2 className="animate-spin text-primary"/> Loading Dashboard...</div>
   if (!projectId) return <div className="p-10 text-gray-400">Complete Goal Intake first to see the dashboard.</div>
   if (!data?.constitution) return <div className="p-10 text-gray-400">Constitution not yet ratified. Please complete the Discovery phase.</div>
+
+  if (data.milestones.length === 0) {
+    return (
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6 pb-20">
+        <div className="bg-surface rounded-2xl border border-white/10 shadow-xl overflow-hidden p-6 relative">
+          <div className="absolute top-0 right-0 p-4 opacity-10"><Activity size={120} /></div>
+          <div className="flex justify-between items-start relative z-10">
+            <div>
+              <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent mb-3">Project Execution Engine</h2>
+              <div className="flex items-center gap-4">
+                <p className="text-gray-400">Status: <span className="text-warning uppercase tracking-wider font-bold text-sm bg-warning/10 px-2 py-1 rounded">Approved</span></p>
+              </div>
+            </div>
+            <div className="text-right hidden md:block">
+              <p className="text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Execution Token</p>
+              <div className="font-mono text-sm bg-black/30 px-3 py-1 rounded text-primary border border-primary/20">VALID - RATIFIED</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-surface rounded-2xl border border-white/10 p-8 shadow-xl text-center max-w-xl mx-auto mt-12">
+          <Flag className="text-primary w-12 h-12 mx-auto mb-4 animate-bounce" />
+          <h3 className="text-xl font-bold mb-2">No Milestones Generated</h3>
+          <p className="text-gray-400 text-sm mb-6">Your constitution has been ratified. The system needs to generate the initial execution plan (milestones and coding tasks) to begin.</p>
+          <button 
+            onClick={async () => {
+              setPlanLoading(true)
+              try {
+                await generatePlan(projectId)
+                await fetchData()
+              } catch(e) {
+                alert("Failed to generate plan: " + e.message)
+              }
+              setPlanLoading(false)
+            }}
+            disabled={planLoading}
+            className="px-6 py-3 bg-gradient-to-r from-primary to-accent rounded-xl font-bold hover:opacity-90 transition-opacity shadow-lg shadow-primary/20 disabled:opacity-50 inline-flex items-center gap-2"
+          >
+            {planLoading ? <Loader2 className="animate-spin w-5 h-5"/> : <Play className="w-5 h-5"/>}
+            Generate Initial Execution Plan
+          </button>
+        </div>
+      </motion.div>
+    )
+  }
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6 pb-20">
@@ -363,10 +409,19 @@ const DashboardView = ({ projectId }) => {
         <div className="absolute top-0 right-0 p-4 opacity-10"><Activity size={120} /></div>
         <div className="flex justify-between items-start relative z-10">
           <div>
-            <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent mb-2">Project Execution Engine</h2>
-            <p className="text-gray-400">Status: <span className="text-success uppercase tracking-wider font-bold text-sm bg-success/10 px-2 py-1 rounded">{data.project.status}</span></p>
+            <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent mb-3">Project Execution Engine</h2>
+            <div className="flex items-center gap-4">
+              <p className="text-gray-400">Status: <span className="text-success uppercase tracking-wider font-bold text-sm bg-success/10 px-2 py-1 rounded">{data.project.status}</span></p>
+              <a 
+                href={`${API_BASE_URL}/projects/${projectId}/export`} 
+                download 
+                className="px-3 py-1 bg-white/5 hover:bg-white/10 rounded border border-white/10 text-xs font-bold text-gray-300 hover:text-white transition-colors flex items-center gap-2"
+              >
+                <Download className="w-3 h-3"/> Export Project Source
+              </a>
+            </div>
           </div>
-          <div className="text-right">
+          <div className="text-right hidden md:block">
             <p className="text-xs text-gray-500 uppercase tracking-wider font-bold mb-1">Execution Token</p>
             <div className="font-mono text-sm bg-black/30 px-3 py-1 rounded text-primary border border-primary/20">VALID - RATIFIED</div>
           </div>
@@ -431,9 +486,9 @@ const DashboardView = ({ projectId }) => {
               ) : (
                 data.active_tasks.map(t => (
                   <div key={t.id} className="flex flex-col gap-2 p-4 bg-white/5 border border-white/10 rounded-xl">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold text-gray-200">{t.instruction}</span>
-                      <span className={`text-xs px-2 py-1 rounded font-bold uppercase tracking-wider flex items-center gap-1 ${t.status === 'completed' ? 'bg-success/20 text-success' : t.status === 'running' ? 'bg-accent/20 text-accent animate-pulse' : 'bg-gray-500/20 text-gray-400'}`}>
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                      <span className="text-sm font-semibold text-gray-200 flex-1 leading-relaxed">{t.instruction}</span>
+                      <span className={`text-xs px-2 py-1 rounded font-bold uppercase tracking-wider flex items-center gap-1 shrink-0 ${t.status === 'completed' ? 'bg-success/20 text-success' : t.status === 'running' ? 'bg-accent/20 text-accent animate-pulse' : 'bg-gray-500/20 text-gray-400'}`}>
                         {t.status === 'running' && <Loader2 className="w-3 h-3 animate-spin" />}
                         {t.status}
                       </span>

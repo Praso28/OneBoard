@@ -1,4 +1,5 @@
-const API_URL = 'http://localhost:8000';
+export const API_BASE_URL = 'http://localhost:8000';
+const API_URL = API_BASE_URL;
 
 export const createProject = async (name, description) => {
     const res = await fetch(`${API_URL}/projects/`, {

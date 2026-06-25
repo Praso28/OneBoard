@@ -1,3 +1,9 @@
+import sys
+import io
+if sys.platform.startswith('win'):
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding='utf-8')
+
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -80,6 +86,32 @@ def get_dashboard_data(project_id: int, db: Session = Depends(get_db)):
         "milestones": [schemas.Milestone.from_orm(m) for m in milestones],
         "active_tasks": [schemas.TaskModel.from_orm(t) for t in tasks]
     }
+
+import shutil
+import os
+from fastapi.responses import FileResponse
+
+@app.get("/projects/{project_id}/export")
+def export_project(project_id: int, db: Session = Depends(get_db)):
+    db_project = db.query(models.Project).filter(models.Project.id == project_id).first()
+    if not db_project:
+        raise HTTPException(status_code=404, detail="Project not found")
+        
+    workspace_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "workspaces", f"project_{project_id}")
+    if not os.path.exists(workspace_dir):
+        raise HTTPException(status_code=404, detail="Workspace not found")
+        
+    export_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "exports")
+    os.makedirs(export_dir, exist_ok=True)
+    
+    zip_path = os.path.join(export_dir, f"project_{project_id}_export")
+    shutil.make_archive(zip_path, 'zip', workspace_dir)
+    
+    return FileResponse(
+        path=f"{zip_path}.zip",
+        filename=f"oneboard_project_{project_id}.zip",
+        media_type="application/zip"
+    )
 
 from agents.discovery import DiscoveryAgent
 discovery_agent = DiscoveryAgent()
@@ -193,10 +225,29 @@ def approve_milestone(milestone_id: int, db: Session = Depends(get_db)):
     if project:
         project.current_milestone_id = milestone.id
         
-    # Update tasks to pending and dispatch
+    # Generate tasks dynamically via Orchestrator/Planner
     tasks = db.query(models.Task).filter(models.Task.milestone_id == milestone.id).all()
+    if not tasks:
+        db_constitution = db.query(models.Constitution).filter(models.Constitution.project_id == project.id).order_by(models.Constitution.id.desc()).first()
+        if db_constitution:
+            from agents.planner import PlannerAgent
+            planner = PlannerAgent()
+            plan_res = planner.generate_tasks_for_milestone(project, db_constitution, milestone)
+            tasks_data = plan_res.get("tasks", [])
+            for t_data in tasks_data:
+                new_task = models.Task(
+                    milestone_id=milestone.id,
+                    assigned_agent=t_data.get("assigned_agent", "Software Engineer"),
+                    instruction=t_data.get("instruction", "Proceed with milestone tasks."),
+                    status="pending"
+                )
+                db.add(new_task)
+            db.commit()
+            tasks = db.query(models.Task).filter(models.Task.milestone_id == milestone.id).all()
+
+    # Update tasks to pending and dispatch
     for task in tasks:
-        if task.status == "draft":
+        if task.status in ("draft", "pending"):
             task.status = "pending"
             dispatch_task(task.id)
             
