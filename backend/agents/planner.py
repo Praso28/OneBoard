@@ -1,6 +1,5 @@
 import json
 from typing import Dict, Any
-from llm import default_llm
 import models
 
 class PlannerAgent:
@@ -39,7 +38,23 @@ class PlannerAgent:
         Do not include comments in your output. Ensure it is valid JSON.
         """
 
-    def generate_plan(self, project: models.Project, constitution: models.Constitution) -> Dict[str, Any]:
+    def _get_llm(self):
+        """Return the configured LLM for this role, falling back to the default."""
+        from database import SessionLocal
+        db = SessionLocal()
+        try:
+            config = db.query(models.SystemConfig).filter(models.SystemConfig.role == self.role).first()
+            if config:
+                from llm import LLMProvider
+                return LLMProvider(model=config.model_name, host=config.endpoint_url)
+        except Exception:
+            pass
+        finally:
+            db.close()
+        from llm import default_llm
+        return default_llm
+
+    def generate_plan(self, project: models.Project, constitution: models.Constitution, strategy_content: str = "") -> Dict[str, Any]:
         user_prompt = f"""
         Project Name: {project.name}
         Project Description: {project.description}
@@ -47,10 +62,14 @@ class PlannerAgent:
         Constitution Objective: {constitution.objective}
         Constitution Scope: {constitution.scope}
         
+        Approved Technical Strategy & Architecture:
+        {strategy_content if strategy_content else "No explicit strategy provided. Infer from scope."}
+        
         Please generate the first milestone and 2-3 initial specialized coding tasks.
         """
         
-        response = default_llm.query_json(self.system_prompt, user_prompt)
+        llm = self._get_llm()
+        response, _ = llm.query_json(self.system_prompt, user_prompt)
         
         # Fallback if LLM fails
         if "error" in response or "milestone" not in response:
@@ -74,7 +93,7 @@ class PlannerAgent:
         
         return response
 
-    def generate_next_milestone(self, project: models.Project, constitution: models.Constitution, completed_milestones: list[models.Milestone]) -> Dict[str, Any]:
+    def generate_next_milestone(self, project: models.Project, constitution: models.Constitution, completed_milestones: list[models.Milestone], strategy_content: str = "") -> Dict[str, Any]:
         system_prompt = f"""
         You are the {self.role} for the OneBoard Autonomous Project Runtime.
         Your job is to read an approved Project Constitution and the list of ALREADY COMPLETED milestones.
@@ -106,13 +125,17 @@ class PlannerAgent:
         Project Name: {project.name}
         Constitution Objective: {constitution.objective}
         
+        Approved Technical Strategy & Architecture:
+        {strategy_content if strategy_content else "No explicit strategy provided. Infer from scope."}
+        
         Completed Milestones so far:
         {history_text if history_text else "None"}
         
         Based on what has already been completed, generate the NEXT milestone and its tasks.
         """
         
-        response = default_llm.query_json(system_prompt, user_prompt)
+        llm = self._get_llm()
+        response, _ = llm.query_json(system_prompt, user_prompt)
         
         if "error" in response or "milestone" not in response:
             return {
@@ -130,7 +153,7 @@ class PlannerAgent:
             }
         return response
 
-    def generate_tasks_for_milestone(self, project: models.Project, constitution: models.Constitution, milestone: models.Milestone) -> Dict[str, Any]:
+    def generate_tasks_for_milestone(self, project: models.Project, constitution: models.Constitution, milestone: models.Milestone, strategy_content: str = "") -> Dict[str, Any]:
         system_prompt = f"""
         You are the {self.role} for the OneBoard Autonomous Project Runtime.
         Your job is to read an approved Project Constitution and a specific Milestone description.
@@ -154,13 +177,17 @@ class PlannerAgent:
         Project Name: {project.name}
         Constitution Objective: {constitution.objective}
         
+        Approved Technical Strategy & Architecture:
+        {strategy_content if strategy_content else "No explicit strategy provided. Infer from scope."}
+        
         Target Milestone: {milestone.title}
         Description: {milestone.description}
         
         Generate the specific technical tasks required to complete this milestone.
         """
         
-        response = default_llm.query_json(system_prompt, user_prompt)
+        llm = self._get_llm()
+        response, _ = llm.query_json(system_prompt, user_prompt)
         
         if "error" in response or "tasks" not in response:
             return {

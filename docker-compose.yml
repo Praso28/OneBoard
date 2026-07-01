@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: ankane/pgvector:latest
+    environment:
+      POSTGRES_USER: oneboard
+      POSTGRES_PASSWORD: oneboard_password
+      POSTGRES_DB: oneboard_v2
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  nats:
+    image: nats:alpine
+    command:
+      - "-js"                          # Enable JetStream
+    ports:
+      - "4222:4222" # Client port
+      - "8222:8222" # HTTP management port
+    volumes:
+      - nats_data:/data
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+  # Note: To run the full stack in Docker, you would add:
+  # backend:
+  #   build: ./backend
+  #   ports: ["8000:8000"]
+  #   environment: ...
+  # worker:
+  #   build: ./backend
+  #   command: ["python", "worker_service.py", "--role", "software_engineer"]
+  #   environment: ...
+
+volumes:
+  postgres_data:
+  nats_data:
+  qdrant_data:

@@ -123,3 +123,19 @@ class Artifact(ArtifactBase):
 class ReviewInput(BaseModel):
     status: str
     comments: Optional[str] = None
+
+# --- System Config ---
+class SystemConfigBase(BaseModel):
+    role: str
+    model_name: str
+    endpoint_url: str
+
+class SystemConfigCreate(SystemConfigBase):
+    pass
+
+class SystemConfig(SystemConfigBase):
+    id: int
+
+    class Config:
+        from_attributes = True
+

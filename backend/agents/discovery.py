@@ -44,7 +44,7 @@ class DiscoveryAgent:
         else:
             user_prompt += f"\nPlease analyze the intent and either ask clarifying questions or generate the final report. (Round {board_turns}/3)"
         
-        response = default_llm.query_json(self.system_prompt, user_prompt)
+        response, _ = default_llm.query_json(self.system_prompt, user_prompt)
         
         # Fallback if LLM fails to format JSON correctly
         if "error" in response:

@@ -20,3 +20,8 @@ dist/
 .vscode/
 .idea/
 .gemini/
+
+# Runtime Workspaces
+workspaces/
+backend/workspaces/
+backend/mem0_qdrant_db/

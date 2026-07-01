@@ -3,3 +3,16 @@ uvicorn
 sqlalchemy
 ollama
 pydantic
+nats-py
+langgraph
+langgraph-checkpoint-postgres
+psycopg2-binary
+psycopg_pool
+mem0ai
+qdrant-client
+e2b-code-interpreter
+httpx
+python-multipart
+alembic
+ruff
+python-dotenv
