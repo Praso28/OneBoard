@@ -180,7 +180,7 @@ def get_project_metrics(project_id: int, db: Session = Depends(get_db)):
     }
 
 @app.delete("/projects/{project_id}")
-def delete_project(project_id: int, db: Session = Depends(get_db)):
+def delete_project(project_id: int, db: Session = Depends(get_db), _auth=Depends(verify_api_key)):
     db_project = db.query(models.Project).filter(models.Project.id == project_id).first()
     if not db_project:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -214,6 +214,10 @@ def delete_project(project_id: int, db: Session = Depends(get_db)):
     
     # 2. Project-scoped entities
     db.query(models.Artifact).filter(models.Artifact.project_id == project_id).delete(synchronize_session=False)
+    db.query(models.Decision).filter(models.Decision.project_id == project_id).delete(synchronize_session=False)
+    db.query(models.CodeChunk).filter(models.CodeChunk.project_id == project_id).delete(synchronize_session=False)
+    db.query(models.AgentProfile).filter(models.AgentProfile.project_id == project_id).delete(synchronize_session=False)
+    db.query(models.ProjectEvent).filter(models.ProjectEvent.project_id == project_id).delete(synchronize_session=False)
     
     # Optional governance tables (might not exist if not populated, but safe to delete)
     if hasattr(models, 'AgentAccountabilityLog'):
@@ -548,7 +552,7 @@ from agents.auditor import AuditorAgent
 planner_agent = PlannerAgent()
 
 @app.post("/projects/{project_id}/strategy_audit")
-def run_strategy_and_audit(project_id: int, db: Session = Depends(get_db)):
+def run_strategy_and_audit(project_id: int, db: Session = Depends(get_db), _auth=Depends(verify_api_key)):
     db_project = db.query(models.Project).filter(models.Project.id == project_id).first()
     if not db_project:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -740,7 +744,7 @@ def get_project_events(project_id: int, limit: int = 50, db: Session = Depends(g
     return {"events": event_list}
 
 @app.post("/projects/{project_id}/refine")
-def refine_project(project_id: int, db: Session = Depends(get_db)):
+def refine_project(project_id: int, db: Session = Depends(get_db), _auth=Depends(verify_api_key)):
     db_project = db.query(models.Project).filter(models.Project.id == project_id).first()
     if not db_project:
         raise HTTPException(status_code=404, detail="Project not found")

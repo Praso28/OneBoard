@@ -14,4 +14,4 @@ start cmd /k "cd backend && call venv\Scripts\activate && python worker_service.
 echo Starting Frontend...
 start cmd /k "cd frontend && npm start"
 
-echo All services started! Check http://localhost:3000
+echo All services started! Check http://localhost:5173
