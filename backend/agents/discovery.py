@@ -1,10 +1,17 @@
-from typing import List, Dict, Any
-import json
-from llm import default_llm
+from typing import Any
+
+import llm
+
+MAX_DISCOVERY_ROUNDS = 3
+
 
 class DiscoveryAgent:
-    def __init__(self):
-        self.role = "Discovery Layer / Principal Architect"
+    """Interrogates the Board's raw goal until the scope is precise enough for a constitution."""
+
+    role = "Discovery Layer / Principal Architect"
+
+    def __init__(self, max_rounds: int = MAX_DISCOVERY_ROUNDS):
+        self.max_rounds = max_rounds
         self.system_prompt = f"""
         You are the {self.role} for the OneBoard Autonomous Project Runtime.
         Your job is to interrogate the Board's raw project intent, uncover ambiguities, and lock down a rigorous scope.
@@ -31,28 +38,37 @@ class DiscoveryAgent:
         Note: The value for "action" must be either "ask_questions" or "generate_report". The keys "questions" and "report" are mutually exclusive depending on the action. Do not include comments in your output.
         """
 
-    def process_intent(self, goal: str, history: List[Dict[str, Any]]) -> Dict[str, Any]:
-        user_prompt = f"Raw Project Goal: {goal}\n\nDiscovery History:\n"
+    def build_prompt(self, goal: str, history: list[dict[str, Any]]) -> str:
+        prompt = f"Raw Project Goal: {goal}\n\nDiscovery History:\n"
         board_turns = 0
         for entry in history:
-            user_prompt += f"- {entry.get('role')}: {entry.get('content')}\n"
-            if entry.get('role') == 'board':
+            prompt += f"- {entry.get('role')}: {entry.get('content')}\n"
+            if entry.get("role") == "board":
                 board_turns += 1
-        
-        if board_turns >= 3:
-            user_prompt += "\nCRITICAL INSTRUCTION: You have reached the maximum number of discovery rounds. You MUST now synthesize the information and set your action to 'generate_report'. DO NOT ask any more questions. Generate the final scope report based on what you know."
+        if board_turns >= self.max_rounds:
+            prompt += (
+                "\nCRITICAL INSTRUCTION: You have reached the maximum number of discovery rounds. "
+                "You MUST now synthesize the information and set your action to 'generate_report'. "
+                "DO NOT ask any more questions. Generate the final scope report based on what you know."
+            )
         else:
-            user_prompt += f"\nPlease analyze the intent and either ask clarifying questions or generate the final report. (Round {board_turns}/3)"
-        
-        response = default_llm.query_json(self.system_prompt, user_prompt)
-        
-        # Fallback if LLM fails to format JSON correctly
-        if "error" in response:
-            error_details = response.get("error", "Unknown error")
+            prompt += (
+                "\nPlease analyze the intent and either ask clarifying questions or generate the final report. "
+                f"(Round {board_turns}/{self.max_rounds})"
+            )
+        return prompt
+
+    def process_intent(self, goal: str, history: list[dict[str, Any]]) -> dict[str, Any]:
+        response = llm.get_llm().query_json(self.system_prompt, self.build_prompt(goal, history))
+
+        if "error" in response or response.get("action") not in ("ask_questions", "generate_report"):
             return {
                 "action": "ask_questions",
                 "questions": ["Can you provide more technical specifics about your goal?"],
-                "message": f"I encountered an error parsing my thought process: {error_details}. Please provide more details."
+                "message": "I couldn't structure a reply from the model. Please add more detail and try again.",
             }
-        
+        if response["action"] == "generate_report" and not isinstance(response.get("report"), dict):
+            response["action"] = "ask_questions"
+            response.setdefault("questions", ["Which constraints matter most for this project?"])
+        response.setdefault("message", "")
         return response

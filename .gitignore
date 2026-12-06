@@ -20,3 +20,10 @@ dist/
 .vscode/
 .idea/
 .gemini/
+
+# Runtime output
+workspaces/
+backend/workspaces/
+backend/exports/
+.pytest_cache/
+.ruff_cache/

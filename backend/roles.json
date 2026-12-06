@@ -1,0 +1,33 @@
+{
+  "roles": {
+    "default": {
+      "model": null,
+      "instructions": "Write complete, runnable code. Never leave TODO placeholders."
+    },
+    "Backend Developer": {
+      "model": null,
+      "instructions": "Prefer small, testable modules. Validate inputs at API boundaries and return clear error messages.",
+      "allowed_extensions": [".py", ".js", ".ts", ".json", ".toml", ".txt", ".md", ".sql", ".yml", ".yaml", ".env.example"]
+    },
+    "Frontend Developer": {
+      "model": null,
+      "instructions": "Build accessible, responsive UI. Keep components small and avoid inline secrets or hard-coded API hosts.",
+      "allowed_extensions": [".html", ".css", ".js", ".jsx", ".ts", ".tsx", ".json", ".md"]
+    },
+    "Database Engineer": {
+      "model": null,
+      "instructions": "Design normalised schemas with explicit keys and indexes. Include migration or seed scripts.",
+      "allowed_extensions": [".sql", ".py", ".json", ".md"]
+    },
+    "DevOps Engineer": {
+      "model": null,
+      "instructions": "Produce reproducible build and run configuration. Pin base images and never embed credentials.",
+      "allowed_extensions": [".yml", ".yaml", ".toml", ".sh", ".md", ".json", "dockerfile"]
+    },
+    "Technical Writer": {
+      "model": null,
+      "instructions": "Write setup, run and verification steps a new developer can follow without asking questions.",
+      "allowed_extensions": [".md", ".txt"]
+    }
+  }
+}

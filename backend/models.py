@@ -1,23 +1,31 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Text, JSON
-from sqlalchemy.orm import relationship
 import datetime
+
+from sqlalchemy import JSON, Column, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import relationship
+
 from database import Base
+
+
+def utcnow():
+    return datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
+
 
 class Project(Base):
     __tablename__ = "projects"
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, index=True)
     description = Column(Text, nullable=True)
-    status = Column(String, default="draft") # draft, planning, approved, executing, completed, archived
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+    status = Column(String, default="draft")  # draft, planning, approved, executing, completed, archived
+    created_at = Column(DateTime, default=utcnow)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
     current_milestone_id = Column(Integer, nullable=True)
     board_owner = Column(String, default="admin")
     discovery_history = Column(JSON, default=list)
-    
+
     constitutions = relationship("Constitution", back_populates="project")
     milestones = relationship("Milestone", back_populates="project")
     artifacts = relationship("Artifact", back_populates="project")
+
 
 class Constitution(Base):
     __tablename__ = "constitutions"
@@ -35,9 +43,10 @@ class Constitution(Base):
     approved_by = Column(String, nullable=True)
     approved_at = Column(DateTime, nullable=True)
     version = Column(String, default="1.0")
-    status = Column(String, default="draft") # draft, auditing, approved, rejected
-    
+    status = Column(String, default="draft")  # draft, auditing, approved, rejected
+
     project = relationship("Project", back_populates="constitutions")
+
 
 class Milestone(Base):
     __tablename__ = "milestones"
@@ -46,18 +55,21 @@ class Milestone(Base):
     constitution_id = Column(Integer, ForeignKey("constitutions.id"))
     title = Column(String)
     description = Column(Text)
-    status = Column(String, default="draft") # draft, under_review, approved, active, blocked, completed, rejected, archived
+    status = Column(
+        String, default="draft"
+    )  # draft, under_review, approved, active, blocked, completed, rejected, archived
     dependencies = Column(JSON, default=list)
     required_deliverables = Column(JSON, default=list)
     completion_criteria = Column(Text)
     owner = Column(String, default="orchestrator")
     reviewer = Column(String, default="board")
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow)
     completed_at = Column(DateTime, nullable=True)
 
     project = relationship("Project", back_populates="milestones")
     tasks = relationship("Task", back_populates="milestone")
     artifacts = relationship("Artifact", back_populates="milestone")
+
 
 class Task(Base):
     __tablename__ = "tasks"
@@ -66,14 +78,15 @@ class Task(Base):
     assigned_agent = Column(String)
     requested_by = Column(String, default="orchestrator")
     instruction = Column(Text)
-    status = Column(String, default="pending") # pending, running, completed, failed
+    status = Column(String, default="pending")  # pending, running, completed, failed
     priority = Column(String, default="normal")
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime, default=utcnow)
     completed_at = Column(DateTime, nullable=True)
     output_artifact_id = Column(Integer, nullable=True)
     notes = Column(Text, nullable=True)
 
     milestone = relationship("Milestone", back_populates="tasks")
+
 
 class Decision(Base):
     __tablename__ = "decisions"
@@ -85,8 +98,9 @@ class Decision(Base):
     selected_option = Column(Text)
     rationale = Column(Text)
     evidence = Column(Text)
-    status = Column(String, default="proposed") # proposed, approved, rejected
+    status = Column(String, default="proposed")  # proposed, approved, rejected
     approved_by = Column(String, nullable=True)
+
 
 class Artifact(Base):
     __tablename__ = "artifacts"
@@ -96,13 +110,14 @@ class Artifact(Base):
     owner = Column(String)
     type = Column(String)
     path_or_uri = Column(String)
-    content = Column(Text, nullable=True) # Optional inline content
+    content = Column(Text, nullable=True)  # Optional inline content
     version = Column(String, default="1.0")
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
-    review_status = Column(String, default="pending") # pending, approved, rejected
+    created_at = Column(DateTime, default=utcnow)
+    review_status = Column(String, default="pending")  # pending, approved, rejected
 
     project = relationship("Project", back_populates="artifacts")
     milestone = relationship("Milestone", back_populates="artifacts")
+
 
 class Report(Base):
     __tablename__ = "reports"
@@ -115,7 +130,8 @@ class Report(Base):
     risks = Column(JSON)
     completed_items = Column(JSON)
     next_steps = Column(Text)
-    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+    timestamp = Column(DateTime, default=utcnow)
+
 
 class AgentProfile(Base):
     __tablename__ = "agent_profiles"

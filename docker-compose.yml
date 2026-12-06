@@ -1,0 +1,45 @@
+# Full local stack: Ollama + OneBoard API + web UI.
+#   docker compose up -d
+#   docker compose exec ollama ollama pull "${OLLAMA_MODEL:-gemma4:latest}"
+#   open http://localhost:5173
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+    ports:
+      - "11434:11434"
+    # Uncomment for NVIDIA GPUs (needs nvidia-container-toolkit):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+
+  api:
+    build: ./backend
+    image: oneboard-api
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:latest}
+      CORS_ORIGINS: http://localhost:5173
+    volumes:
+      - oneboard-data:/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      - ollama
+
+  web:
+    image: oneboard-web
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+volumes:
+  ollama:
+  oneboard-data:

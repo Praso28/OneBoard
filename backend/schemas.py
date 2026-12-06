@@ -1,6 +1,8 @@
-from pydantic import BaseModel
-from typing import Optional, List, Dict, Any
 from datetime import datetime
+from typing import Any, Dict, List, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
 
 # --- Project ---
 class ProjectBase(BaseModel):
@@ -9,8 +11,10 @@ class ProjectBase(BaseModel):
     board_owner: Optional[str] = "admin"
     discovery_history: List[Dict[str, Any]] = []
 
+
 class ProjectCreate(ProjectBase):
     pass
+
 
 class Project(ProjectBase):
     id: int
@@ -19,11 +23,12 @@ class Project(ProjectBase):
     updated_at: datetime
     current_milestone_id: Optional[int] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 class DiscoveryInput(BaseModel):
-    message: str
+    message: str = Field(min_length=1, max_length=10_000)
+
 
 # --- Constitution ---
 class ConstitutionBase(BaseModel):
@@ -37,8 +42,10 @@ class ConstitutionBase(BaseModel):
     milestones_plan: List[Dict[str, Any]] = []
     staffing_plan: List[Dict[str, Any]] = []
 
+
 class ConstitutionCreate(ConstitutionBase):
     project_id: int
+
 
 class Constitution(ConstitutionBase):
     id: int
@@ -48,22 +55,24 @@ class Constitution(ConstitutionBase):
     approved_at: Optional[datetime] = None
     version: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 # --- Milestone ---
 class MilestoneBase(BaseModel):
     title: str
-    description: str
+    description: Optional[str] = ""
     dependencies: List[int] = []
     required_deliverables: List[str] = []
-    completion_criteria: str
+    completion_criteria: Optional[str] = ""
     owner: str = "orchestrator"
     reviewer: str = "board"
+
 
 class MilestoneCreate(MilestoneBase):
     project_id: int
     constitution_id: int
+
 
 class Milestone(MilestoneBase):
     id: int
@@ -73,8 +82,8 @@ class Milestone(MilestoneBase):
     created_at: datetime
     completed_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 # --- Task ---
 class TaskBase(BaseModel):
@@ -82,8 +91,10 @@ class TaskBase(BaseModel):
     instruction: str
     priority: str = "normal"
 
+
 class TaskCreate(TaskBase):
     milestone_id: int
+
 
 class TaskModel(TaskBase):
     id: int
@@ -95,8 +106,8 @@ class TaskModel(TaskBase):
     output_artifact_id: Optional[int] = None
     notes: Optional[str] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 # --- Artifact ---
 class ArtifactBase(BaseModel):
@@ -105,9 +116,11 @@ class ArtifactBase(BaseModel):
     path_or_uri: str
     content: Optional[str] = None
 
+
 class ArtifactCreate(ArtifactBase):
     project_id: int
     milestone_id: Optional[int] = None
+
 
 class Artifact(ArtifactBase):
     id: int
@@ -117,9 +130,9 @@ class Artifact(ArtifactBase):
     created_at: datetime
     review_status: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
+
 
 class ReviewInput(BaseModel):
-    status: str
+    status: Literal["approved", "rejected"]
     comments: Optional[str] = None

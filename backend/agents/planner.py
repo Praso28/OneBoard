@@ -1,7 +1,14 @@
-import json
-from typing import Dict, Any
-from llm import default_llm
+from typing import Any, Dict
+
+import llm
 import models
+from roles import list_roles
+
+
+def _role_names() -> str:
+    names = [name.title() for name in list_roles() if name != "default"]
+    return ", ".join(names) or "Backend Developer, Frontend Developer"
+
 
 class PlannerAgent:
     def __init__(self):
@@ -22,6 +29,7 @@ class PlannerAgent:
         
         {self.guidelines}
         
+        Use one of these roles for "assigned_agent" when it fits: {_role_names()}.
         ALWAYS return your response as a strictly formatted JSON object:
         {{
             "milestone": {{
@@ -32,7 +40,7 @@ class PlannerAgent:
             "tasks": [
                 {{
                     "instruction": "...",
-                    "assigned_agent": "Backend Developer" // Or Frontend Developer, Database Engineer, etc.
+                    "assigned_agent": "Backend Developer"
                 }}
             ]
         }}
@@ -49,32 +57,34 @@ class PlannerAgent:
         
         Please generate the first milestone and 2-3 initial specialized coding tasks.
         """
-        
-        response = default_llm.query_json(self.system_prompt, user_prompt)
-        
+
+        response = llm.get_llm().query_json(self.system_prompt, user_prompt)
+
         # Fallback if LLM fails
         if "error" in response or "milestone" not in response:
             return {
                 "milestone": {
                     "title": "Phase 1: Project Initialization",
                     "description": "Initialize the core codebase infrastructure.",
-                    "completion_criteria": "Initial codebase established."
+                    "completion_criteria": "Initial codebase established.",
                 },
                 "tasks": [
                     {
                         "instruction": "Initialize the backend repository, setup basic boilerplate, and implement the main entrypoint.",
-                        "assigned_agent": "Backend Developer"
+                        "assigned_agent": "Backend Developer",
                     },
                     {
                         "instruction": "Setup the database schema models according to the scope.",
-                        "assigned_agent": "Database Engineer"
-                    }
-                ]
+                        "assigned_agent": "Database Engineer",
+                    },
+                ],
             }
-        
+
         return response
 
-    def generate_next_milestone(self, project: models.Project, constitution: models.Constitution, completed_milestones: list[models.Milestone]) -> Dict[str, Any]:
+    def generate_next_milestone(
+        self, project: models.Project, constitution: models.Constitution, completed_milestones: list[models.Milestone]
+    ) -> Dict[str, Any]:
         system_prompt = f"""
         You are the {self.role} for the OneBoard Autonomous Project Runtime.
         Your job is to read an approved Project Constitution and the list of ALREADY COMPLETED milestones.
@@ -83,6 +93,7 @@ class PlannerAgent:
         
         {self.guidelines}
         
+        Use one of these roles for "assigned_agent" when it fits: {_role_names()}.
         ALWAYS return your response as a strictly formatted JSON object:
         {{
             "milestone": {{
@@ -93,15 +104,15 @@ class PlannerAgent:
             "tasks": [
                 {{
                     "instruction": "...",
-                    "assigned_agent": "Backend Developer" // Or Frontend Developer, etc.
+                    "assigned_agent": "Backend Developer"
                 }}
             ]
         }}
         Do not include comments in your output. Ensure it is valid JSON.
         """
-        
+
         history_text = "\n".join([f"- {m.title}: {m.description}" for m in completed_milestones])
-        
+
         user_prompt = f"""
         Project Name: {project.name}
         Constitution Objective: {constitution.objective}
@@ -111,26 +122,23 @@ class PlannerAgent:
         
         Based on what has already been completed, generate the NEXT milestone and its tasks.
         """
-        
-        response = default_llm.query_json(system_prompt, user_prompt)
-        
+
+        response = llm.get_llm().query_json(system_prompt, user_prompt)
+
         if "error" in response or "milestone" not in response:
             return {
                 "milestone": {
                     "title": f"Phase {len(completed_milestones) + 1}: Next Iteration",
                     "description": "Continue developing the project components.",
-                    "completion_criteria": "Tasks completed."
+                    "completion_criteria": "Tasks completed.",
                 },
-                "tasks": [
-                    {
-                        "instruction": "Continue implementation.",
-                        "assigned_agent": "General Developer"
-                    }
-                ]
+                "tasks": [{"instruction": "Continue implementation.", "assigned_agent": "General Developer"}],
             }
         return response
 
-    def generate_tasks_for_milestone(self, project: models.Project, constitution: models.Constitution, milestone: models.Milestone) -> Dict[str, Any]:
+    def generate_tasks_for_milestone(
+        self, project: models.Project, constitution: models.Constitution, milestone: models.Milestone
+    ) -> Dict[str, Any]:
         system_prompt = f"""
         You are the {self.role} for the OneBoard Autonomous Project Runtime.
         Your job is to read an approved Project Constitution and a specific Milestone description.
@@ -138,18 +146,19 @@ class PlannerAgent:
         
         {self.guidelines}
         
+        Use one of these roles for "assigned_agent" when it fits: {_role_names()}.
         ALWAYS return your response as a strictly formatted JSON object:
         {{
             "tasks": [
                 {{
                     "instruction": "...",
-                    "assigned_agent": "Backend Developer" // Or Frontend Developer, etc.
+                    "assigned_agent": "Backend Developer"
                 }}
             ]
         }}
         Do not include comments in your output. Ensure it is valid JSON.
         """
-        
+
         user_prompt = f"""
         Project Name: {project.name}
         Constitution Objective: {constitution.objective}
@@ -159,17 +168,17 @@ class PlannerAgent:
         
         Generate the specific technical tasks required to complete this milestone.
         """
-        
-        response = default_llm.query_json(system_prompt, user_prompt)
-        
+
+        response = llm.get_llm().query_json(system_prompt, user_prompt)
+
         if "error" in response or "tasks" not in response:
             return {
                 "tasks": [
                     {
                         "instruction": f"Implement components for {milestone.title}.",
-                        "assigned_agent": "Software Engineer"
+                        "assigned_agent": "Software Engineer",
                     }
                 ]
             }
-        
+
         return response

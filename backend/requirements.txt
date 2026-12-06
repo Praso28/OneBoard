@@ -1,5 +1,5 @@
-fastapi
-uvicorn
-sqlalchemy
-ollama
-pydantic
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+sqlalchemy>=2.0,<3
+ollama>=0.4,<1
+pydantic>=2.7,<3

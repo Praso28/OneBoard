@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { LayoutDashboard, Target, FileText, CheckCircle2, Send, Loader2, Play, Plus, Clock, Activity, Flag, Download } from 'lucide-react'
+import { LayoutDashboard, Target, FileText, CheckCircle2, Send, Loader2, Play, Plus, Activity, Flag, Download } from 'lucide-react'
 import { API_BASE_URL, createProject, submitDiscovery, createConstitution, approveConstitution, getDashboardData, createTask, generatePlan, getArtifact, reviewArtifact, approveMilestone } from './services/api'
 
 const ProjectIntake = ({ onProjectCreated, onRatifySuccess }) => {
@@ -285,7 +285,7 @@ const DashboardView = ({ projectId }) => {
   const [viewArtifactId, setViewArtifactId] = useState(null)
   const [viewArtifactData, setViewArtifactData] = useState(null)
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!projectId) {
       setLoading(false)
       return
@@ -297,13 +297,16 @@ const DashboardView = ({ projectId }) => {
       console.error(e)
     }
     setLoading(false)
-  }
+  }, [projectId])
 
   useEffect(() => {
-    fetchData()
+    const first = setTimeout(fetchData, 0)
     const interval = setInterval(fetchData, 3000)
-    return () => clearInterval(interval)
-  }, [projectId])
+    return () => {
+      clearTimeout(first)
+      clearInterval(interval)
+    }
+  }, [fetchData])
 
   const handleCreateTask = async (e) => {
     e.preventDefault()
@@ -326,7 +329,7 @@ const DashboardView = ({ projectId }) => {
       const res = await getArtifact(artifactId)
       setViewArtifactData(res)
       setViewArtifactId(artifactId)
-    } catch (e) {
+    } catch {
       alert("Failed to load artifact")
     }
   }
@@ -337,7 +340,7 @@ const DashboardView = ({ projectId }) => {
       setViewArtifactId(null)
       setViewArtifactData(null)
       fetchData()
-    } catch (e) {
+    } catch {
       alert("Failed to submit review")
     }
   }
