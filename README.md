@@ -1,13 +1,13 @@
 # OneBoard
 
 [![CI](https://github.com/Praso28/OneBoard/actions/workflows/ci.yml/badge.svg)](https://github.com/Praso28/OneBoard/actions/workflows/ci.yml)
-[![Demo](https://img.shields.io/badge/demo-recorded%20run-58a6ff)](https://praso28.github.io/OneBoard/)
+[![Project page](https://img.shields.io/badge/project-page-58a6ff)](https://praso28.github.io/OneBoard/)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Ollama](https://img.shields.io/badge/LLM-Ollama%20(local)-black)
 
 **OneBoard is an autonomous multi-agent framework that takes a project from a one-line goal to working code, milestone by milestone, with a human board approving every step that matters.** All model calls go to a local LLM through [Ollama](https://ollama.com), so nothing leaves your machine.
 
-**[Watch a recorded run →](https://praso28.github.io/OneBoard/)**
+**[Project page →](https://praso28.github.io/OneBoard/)**
 
 ## How it works
 
@@ -122,13 +122,13 @@ The suite drives the whole lifecycle through the HTTP API with a scripted LLM: d
 
 ## Recording a demo
 
-The [demo page](https://praso28.github.io/OneBoard/) replays a real run. To record a new one against your local model:
+The [project page](https://praso28.github.io/OneBoard/) can replay a recorded run alongside the overview. To record one against your local model:
 
 ```bash
 OLLAMA_MODEL=gemma4:latest python scripts/record_demo.py "Build a habit tracker web app"
 ```
 
-This writes `docs/demo/run.json`. Push it and the Pages workflow republishes the site.
+This writes `docs/demo/run.json`. Push it and the Pages workflow republishes the site with a replay section. Without it, the page shows only the overview.
 
 ## API
 
