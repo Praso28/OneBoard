@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneBoard: recorded run</title>
+<meta name="description" content="Replay of a real OneBoard run: local LLM agents plan and build a project under board approval gates.">
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --line: #30363d; --text: #e6edf3; --muted: #8b949e;
+    --accent: #58a6ff; --board: #d2a8ff; --gate: #3fb950; --warn: #f85149; --agent: #ffa657;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); }
+  a { color: var(--accent); }
+  header { padding: 28px 24px 16px; max-width: 1200px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 28px; }
+  .lede { color: var(--muted); max-width: 760px; margin: 0; }
+  .meta { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+  button, select { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  progress { flex: 1; min-width: 120px; height: 8px; accent-color: var(--accent); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; max-width: 1200px; margin: 0 auto; padding: 0 24px 40px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-height: 420px; display: flex; flex-direction: column; }
+  section h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  #timeline { list-style: none; margin: 0; padding: 8px 0; overflow-y: auto; max-height: 70vh; }
+  #timeline li { padding: 10px 16px; border-left: 3px solid transparent; }
+  #timeline li .who { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  #timeline li .t { float: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  #timeline li.board { border-color: var(--board); } #timeline li.board .who { color: var(--board); }
+  #timeline li.gate { border-color: var(--gate); background: rgba(63,185,80,.07); } #timeline li.gate .who { color: var(--gate); }
+  #timeline li.agent { border-color: var(--agent); } #timeline li.agent .who { color: var(--agent); }
+  #timeline li.fail { border-color: var(--warn); } #timeline li.fail .who { color: var(--warn); }
+  #timeline ul { margin: 6px 0 0; padding-left: 18px; }
+  #timeline ul li { padding: 2px 0; border: 0; background: none; }
+  .file-link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  #files { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  #files button { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 3px 8px; }
+  #files button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  pre { margin: 0; padding: 14px 16px; overflow: auto; flex: 1; max-height: 64vh; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
+  .empty { color: var(--muted); padding: 24px 16px; }
+  footer { max-width: 1200px; margin: 0 auto; padding: 0 24px 40px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>OneBoard</h1>
+  <p class="lede">A milestone-driven multi-agent runtime. A human board states a goal, a discovery agent interrogates it, the board ratifies a constitution, a planner breaks it into milestones and role-specific agents write the code. Nothing runs past an approval gate without the board. Every model call goes to a local LLM through Ollama.</p>
+  <p class="meta" id="meta">Loading recorded run…</p>
+  <div class="controls" role="group" aria-label="Replay controls">
+    <button id="play" type="button">Play</button>
+    <button id="step" type="button">Step</button>
+    <button id="all" type="button">Show all</button>
+    <button id="reset" type="button">Restart</button>
+    <label>Speed <select id="speed"><option value="1500">1x</option><option value="700" selected>2x</option><option value="250">5x</option></select></label>
+    <progress id="progress" value="0" max="1" aria-label="Replay progress"></progress>
+  </div>
+</header>
+<main>
+  <section aria-labelledby="tl-h"><h2 id="tl-h">Timeline</h2><ol id="timeline" aria-live="polite"></ol></section>
+  <section aria-labelledby="ws-h"><h2 id="ws-h">Workspace</h2><div id="files"></div><pre id="code"><span class="empty">Files appear here as agents write them.</span></pre></section>
+</main>
+<footer>This page replays <code>demo/run.json</code>, recorded with <code>scripts/record_demo.py</code> against a real local model. Timings are the real ones. Source: <a href="https://github.com/Praso28/OneBoard">github.com/Praso28/OneBoard</a></footer>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const files = new Map();
+  let run = null, i = 0, timer = null, selected = null;
+
+  const el = (tag, props = {}, ...kids) => {
+    const n = document.createElement(tag);
+    Object.assign(n, props);
+    kids.flat().forEach(k => k != null && n.append(k));
+    return n;
+  };
+  const list = (items) => items && items.length ? el('ul', {}, items.map(x => el('li', { textContent: String(x) }))) : null;
+  const fmtT = (t) => t < 60 ? `${t.toFixed(0)}s` : `${Math.floor(t / 60)}m ${String(Math.round(t % 60)).padStart(2, '0')}s`;
+
+  function describe(e) {
+    switch (e.kind) {
+      case 'board_goal': return ['board', 'Board · goal', e.text];
+      case 'board_message': return ['board', 'Board · answer', e.text];
+      case 'discovery_reply':
+        return e.action === 'generate_report'
+          ? ['agent', 'Discovery agent · scope report', [e.message, list(e.report && [`Objective: ${e.report.objective}`, `Scope: ${e.report.scope}`, `Out of scope: ${e.report.out_of_scope}`])]]
+          : ['agent', 'Discovery agent · questions', [e.message, list(e.questions)]];
+      case 'constitution_drafted': return ['agent', 'Constitution drafted', [e.constitution.objective, list((e.constitution.constraints || []).map(c => `Constraint: ${c}`))]];
+      case 'board_approval': return ['gate', `Approval gate · ${e.gate}`, e.title ? `Board approved “${e.title}”.` : 'Board ratified the constitution. Execution is now authorised.'];
+      case 'milestone_started': return ['agent', `Planner · ${e.milestone.title}`, [e.milestone.description, list(e.tasks.map(t => `${t.role}: ${t.instruction}`))]];
+      case 'task_finished': {
+        const link = e.file ? el('button', { className: 'file-link', type: 'button', textContent: e.file, onclick: () => show(e.file) }) : null;
+        return [e.status === 'completed' ? 'agent' : 'fail', `${e.role} · task ${e.status}`, [link, e.notes ? el('div', { textContent: e.notes.slice(0, 280) }) : null]];
+      }
+      case 'board_review': return ['gate', 'Board review', `Approved ${e.artifact}.`];
+      case 'next_milestone_drafted': return ['agent', 'Planner · next milestone drafted', `“${e.milestone.title}” waits in draft until the board approves it.`];
+      default: return ['agent', e.kind, ''];
+    }
+  }
+
+  function renderFiles() {
+    $('files').replaceChildren(...[...files.keys()].map(f =>
+      el('button', { type: 'button', textContent: f, onclick: () => show(f), ariaPressed: String(f === selected) })));
+  }
+  function show(f) { selected = f; $('code').textContent = files.get(f) ?? ''; renderFiles(); }
+
+  function stepOnce() {
+    if (!run || i >= run.events.length) { stop(); return false; }
+    const e = run.events[i++];
+    const [cls, who, body] = describe(e);
+    const li = el('li', { className: cls }, el('span', { className: 't', textContent: fmtT(e.t) }), el('div', { className: 'who', textContent: who }));
+    [].concat(body).forEach(b => b != null && li.append(typeof b === 'string' ? el('div', { textContent: b }) : b));
+    $('timeline').append(li);
+    const tl = $('timeline'); tl.scrollTop = tl.scrollHeight;
+    if (e.kind === 'task_finished' && e.file) { files.set(e.file, e.content || ''); show(e.file); }
+    $('progress').value = i;
+    if (i >= run.events.length) stop();
+    return true;
+  }
+  function play() { stop(); $('play').textContent = 'Pause'; timer = setInterval(stepOnce, +$('speed').value); stepOnce(); }
+  function stop() { clearInterval(timer); timer = null; $('play').textContent = i >= (run?.events.length ?? 0) ? 'Replay' : 'Play'; }
+  function reset() { stop(); i = 0; files.clear(); selected = null; $('timeline').replaceChildren(); renderFiles(); $('code').replaceChildren(el('span', { className: 'empty', textContent: 'Files appear here as agents write them.' })); $('progress').value = 0; }
+
+  $('play').onclick = () => { if (timer) stop(); else { if (i >= run.events.length) reset(); play(); } };
+  $('step').onclick = () => { stop(); stepOnce(); };
+  $('all').onclick = () => { stop(); while (stepOnce()); };
+  $('reset').onclick = reset;
+  $('speed').onchange = () => { if (timer) play(); };
+
+  fetch('demo/run.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
+    run = data;
+    $('progress').max = run.events.length;
+    const when = new Date(run.recorded_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+    $('meta').textContent = `Goal: “${run.goal}” · model ${run.model} via Ollama · ${run.events.length} events over ${fmtT(run.duration_s)} · recorded ${when}`;
+    play();
+  }).catch(() => { $('meta').textContent = 'No recorded run found. Generate one with scripts/record_demo.py.'; });
+})();
+</script>
+</body>
+</html>
