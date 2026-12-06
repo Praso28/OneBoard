@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OneBoard: recorded run</title>
-<meta name="description" content="Replay of a real OneBoard run: local LLM agents plan and build a project under board approval gates.">
+<title>OneBoard: board-governed multi-agent runtime on local LLMs</title>
+<meta name="description" content="OneBoard: an autonomous multi-agent framework where local LLM agents plan and build software under human approval gates.">
 <style>
   :root {
     --bg: #0d1117; --panel: #161b22; --line: #30363d; --text: #e6edf3; --muted: #8b949e;
@@ -42,6 +42,18 @@
   #files button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
   pre { margin: 0; padding: 14px 16px; overflow: auto; flex: 1; max-height: 64vh; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; }
   .empty { color: var(--muted); padding: 24px 16px; }
+  .steps { list-style: none; counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; max-width: 1200px; margin: 0 auto; padding: 0 24px 24px; }
+  .steps li { counter-increment: s; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .steps li::before { content: counter(s); display: inline-block; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--bg); font-weight: 700; font-size: 13px; text-align: center; line-height: 22px; margin-right: 8px; }
+  .steps h3 { display: inline; font-size: 15px; }
+  .steps p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+  .steps li.gate { border-color: var(--gate); }
+  .cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .cta a { padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px; text-decoration: none; background: var(--panel); }
+  .cta a.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+  .quick { max-width: 1200px; margin: 0 auto; padding: 0 24px 24px; }
+  .quick pre { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; max-height: none; }
+  [hidden] { display: none !important; }
   footer { max-width: 1200px; margin: 0 auto; padding: 0 24px 40px; color: var(--muted); font-size: 13px; }
 </style>
 </head>
@@ -49,7 +61,28 @@
 <header>
   <h1>OneBoard</h1>
   <p class="lede">A milestone-driven multi-agent runtime. A human board states a goal, a discovery agent interrogates it, the board ratifies a constitution, a planner breaks it into milestones and role-specific agents write the code. Nothing runs past an approval gate without the board. Every model call goes to a local LLM through Ollama.</p>
-  <p class="meta" id="meta">Loading recorded run…</p>
+  <div class="cta">
+    <a class="primary" href="https://github.com/Praso28/OneBoard">View on GitHub</a>
+    <a href="https://github.com/Praso28/OneBoard#quick-start">Quick start</a>
+    <a href="https://github.com/Praso28/OneBoard/blob/main/docs/spec/runtime-specification.md">Design spec</a>
+  </div>
+</header>
+<ol class="steps" aria-label="How a run works">
+  <li><h3>Discovery</h3><p>The board states a goal. A discovery agent asks up to three rounds of pointed questions, then writes a scope report.</p></li>
+  <li class="gate"><h3>Constitution gate</h3><p>The scope becomes a project constitution. No agent writes code until the board ratifies it.</p></li>
+  <li><h3>Planning</h3><p>A planner turns the constitution into a milestone with completion criteria and concrete tasks, each assigned to a configurable role.</p></li>
+  <li><h3>Execution</h3><p>Role-specific workers write files into a sandboxed workspace. Output is syntax-checked and sent back with the error if it breaks.</p></li>
+  <li class="gate"><h3>Review gate</h3><p>The board approves or rejects each artifact. Rejections become fix tasks; the next milestone waits in draft for approval.</p></li>
+</ol>
+<div class="quick">
+<pre>docker compose up -d
+docker compose exec ollama ollama pull gemma4:latest
+# open http://localhost:5173</pre>
+</div>
+<div id="replay" hidden>
+<header>
+  <h2>Recorded run</h2>
+  <p class="meta" id="meta"></p>
   <div class="controls" role="group" aria-label="Replay controls">
     <button id="play" type="button">Play</button>
     <button id="step" type="button">Step</button>
@@ -63,7 +96,9 @@
   <section aria-labelledby="tl-h"><h2 id="tl-h">Timeline</h2><ol id="timeline" aria-live="polite"></ol></section>
   <section aria-labelledby="ws-h"><h2 id="ws-h">Workspace</h2><div id="files"></div><pre id="code"><span class="empty">Files appear here as agents write them.</span></pre></section>
 </main>
-<footer>This page replays <code>demo/run.json</code>, recorded with <code>scripts/record_demo.py</code> against a real local model. Timings are the real ones. Source: <a href="https://github.com/Praso28/OneBoard">github.com/Praso28/OneBoard</a></footer>
+<p class="meta" style="max-width:1200px;margin:0 auto;padding:0 24px 24px">Replayed from <code>demo/run.json</code>, recorded with <code>scripts/record_demo.py</code> against a real local model. Timings are the real ones.</p>
+</div>
+<footer>Python · FastAPI · SQLAlchemy · React · Ollama · Docker. Source: <a href="https://github.com/Praso28/OneBoard">github.com/Praso28/OneBoard</a></footer>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -131,11 +166,12 @@
 
   fetch('demo/run.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
     run = data;
+    $('replay').hidden = false;
     $('progress').max = run.events.length;
     const when = new Date(run.recorded_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
     $('meta').textContent = `Goal: “${run.goal}” · model ${run.model} via Ollama · ${run.events.length} events over ${fmtT(run.duration_s)} · recorded ${when}`;
     play();
-  }).catch(() => { $('meta').textContent = 'No recorded run found. Generate one with scripts/record_demo.py.'; });
+  }).catch(() => { /* no recording published yet: the overview above stands on its own */ });
 })();
 </script>
 </body>
