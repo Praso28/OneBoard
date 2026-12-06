@@ -1,8 +1,7 @@
 """End-to-end lifecycle through the HTTP API with a scripted LLM."""
 
-from conftest import wait_for
-
 from config import settings
+from conftest import wait_for
 
 
 def _make_project(client):

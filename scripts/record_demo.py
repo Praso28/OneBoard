@@ -27,9 +27,10 @@ os.environ.setdefault("WORKSPACES_DIR", f"{tmp}/workspaces")
 os.environ.setdefault("LLM_RECORD_PATH", f"{tmp}/llm.jsonl")
 sys.path.insert(0, str(ROOT / "backend"))
 
+from fastapi.testclient import TestClient  # noqa: E402
+
 import main  # noqa: E402
 from config import settings  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
 
 DEFAULT_ANSWERS = [
     "Single user, runs locally in the browser. No login. Keep data in localStorage.",
@@ -62,9 +63,7 @@ def wait_tasks(client, milestone_id, timeout):
 def record(goal: str, answers: list[str], milestones: int, timeout: int) -> dict:
     rec = Recorder()
     with TestClient(main.app) as client:
-        project = client.post(
-            "/projects/", json={"name": goal[:60], "description": goal}
-        ).json()
+        project = client.post("/projects/", json={"name": goal[:60], "description": goal}).json()
         pid = project["id"]
         rec.add("board_goal", text=goal)
 
@@ -72,9 +71,7 @@ def record(goal: str, answers: list[str], milestones: int, timeout: int) -> dict
         for round_no in range(4):
             if round_no:
                 rec.add("board_message", text=message)
-            reply = client.post(
-                f"/projects/{pid}/discovery", json={"message": message}
-            ).json()
+            reply = client.post(f"/projects/{pid}/discovery", json={"message": message}).json()
             rec.add(
                 "discovery_reply",
                 action=reply.get("action"),
@@ -111,11 +108,7 @@ def record(goal: str, answers: list[str], milestones: int, timeout: int) -> dict
         plan = client.post(f"/projects/{pid}/plan").json()
         milestone_id = plan["milestone_id"]
         for n in range(milestones):
-            milestone = next(
-                m
-                for m in client.get(f"/projects/{pid}/milestones").json()
-                if m["id"] == milestone_id
-            )
+            milestone = next(m for m in client.get(f"/projects/{pid}/milestones").json() if m["id"] == milestone_id)
             tasks = client.get(f"/milestones/{milestone_id}/tasks").json()
             rec.add(
                 "milestone_started",
@@ -131,9 +124,7 @@ def record(goal: str, answers: list[str], milestones: int, timeout: int) -> dict
             )
             for t in wait_tasks(client, milestone_id, timeout):
                 artifact = (
-                    client.get(f"/artifacts/{t['output_artifact_id']}").json()
-                    if t["output_artifact_id"]
-                    else None
+                    client.get(f"/artifacts/{t['output_artifact_id']}").json() if t["output_artifact_id"] else None
                 )
                 rec.add(
                     "task_finished",
@@ -175,9 +166,7 @@ def record(goal: str, answers: list[str], milestones: int, timeout: int) -> dict
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("goal", nargs="?", default="Build a habit tracker web app")
     parser.add_argument(
         "--answer",
@@ -185,16 +174,10 @@ if __name__ == "__main__":
         help="Board answer to discovery questions (repeatable)",
     )
     parser.add_argument("--milestones", type=int, default=2)
-    parser.add_argument(
-        "--timeout", type=int, default=1800, help="Seconds to wait for each milestone"
-    )
+    parser.add_argument("--timeout", type=int, default=1800, help="Seconds to wait for each milestone")
     parser.add_argument("--out", default=str(ROOT / "docs" / "demo" / "run.json"))
     args = parser.parse_args()
-    run = record(
-        args.goal, args.answer or DEFAULT_ANSWERS, args.milestones, args.timeout
-    )
+    run = record(args.goal, args.answer or DEFAULT_ANSWERS, args.milestones, args.timeout)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.out).write_text(
-        json.dumps(run, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    Path(args.out).write_text(json.dumps(run, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\nWrote {args.out} ({len(run['events'])} events, {run['duration_s']}s)")

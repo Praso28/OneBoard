@@ -1,4 +1,5 @@
 """The demo recorder must produce a replayable run.json (run here against the scripted LLM)."""
+
 import importlib.util
 import json
 from pathlib import Path
